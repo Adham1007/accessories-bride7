@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <title>Accessories Bride — لوحة الأدمن</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="icon" href="favicon.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    body{font-family:Inter, "Cairo", sans-serif;background:#f4f6f9;margin:0;padding:18px;color:#222}
+    header{display:flex;justify-content:space-between;align-items:center}
+    h1{color:#c58b1f;margin:0}
+    .layout{display:flex;gap:18px;margin-top:14px}
+    .sidebar{width:220px;background:#fff;padding:12px;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,0.06)}
+    .content{flex:1}
+    .card{background:#fff;padding:12px;border-radius:10px;margin-bottom:12px;box-shadow:0 4px 18px rgba(0,0,0,0.04)}
+    .product-thumb{max-width:100%;border-radius:6px}
+    .small{font-size:0.9rem;color:#666}
+    .hidden{display:none}
+    input,select,textarea{padding:8px;border-radius:8px;border:1px solid #ddd;width:100%}
+    button{padding:8px 10px;border-radius:8px;border:none;background:#c58b1f;color:#fff;cursor:pointer}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>لوحة الأدمن — Accessories Bride</h1>
+    <div>
+      <button id="logoutBtn" class="hidden" onclick="logout()">تسجيل خروج</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="sidebar">
+      <div style="margin-bottom:12px">
+        <button onclick="showSection('products')">المنتجات</button><br><br>
+        <button onclick="showSection('orders')">الطلبات</button><br><br>
+        <button onclick="showSection('settings')">الإعدادات</button>
+      </div>
+      <div class="small">ملاحظة: اسم المستخدم الافتراضي: <strong>admin</strong> — كلمة السر: <strong>admin1234</strong></div>
+    </div>
+
+    <div class="content">
+      <div id="products" class="card">
+        <h3>إدارة المنتجات</h3>
+        <div id="productsList"></div>
+        <hr>
+        <h4>إضافة / تعديل منتج</h4>
+        <label>اسم المنتج</label><input id="p_name"><br><br>
+        <label>السعر</label><input id="p_price" type="number"><br><br>
+        <label>الوصف</label><textarea id="p_desc"></textarea><br><br>
+        <label>صورة</label><input id="p_img" type="file" accept="image/*"><br><br>
+        <button onclick="saveProduct()">حفظ المنتج</button>
+      </div>
+
+      <div id="orders" class="card hidden">
+        <h3>الطلبات</h3>
+        <div id="ordersList"></div>
+      </div>
+
+      <div id="settings" class="card hidden">
+        <h3>الإعدادات</h3>
+        <label>اسم المستخدم للأدمن</label><input id="adminUser"><br><br>
+        <label>كلمة السر</label><input id="adminPassword"><br><br>
+        <label>البريد</label><input id="adminEmail"><br><br>
+        <button onclick="saveSettings()">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- login overlay -->
+  <div id="loginOverlay" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.4)">
+    <div style="background:#fff;padding:20px;border-radius:10px;max-width:420px;width:90%">
+      <h3 style="margin-top:0;color:#c58b1f">🔐 دخول الأدمن</h3>
+      <label>اسم المستخدم</label><input id="loginUser"><br><br>
+      <label>كلمة المرور</label><input id="loginPwd" type="password"><br><br>
+      <div style="display:flex;gap:8px">
+        <button onclick="tryLogin()">دخول</button>
+        <button onclick="cancelLogin()">إلغاء</button>
+      </div>
+      <p id="loginErr" style="color:#c00;display:none;margin-top:8px">خطأ في الدخول</p>
+    </div>
+  </div>
+
+<script>
+/* ---------- افتراضات ---------- */
+if(!localStorage.getItem('adminUser')) localStorage.setItem('adminUser','admin');
+if(!localStorage.getItem('adminPassword')) localStorage.setItem('adminPassword','admin1234');
+if(!localStorage.getItem('adminEmail')) localStorage.setItem('adminEmail','admin@example.com');
+if(!localStorage.getItem('profilePic')) localStorage.setItem('profilePic','');
+
+const loginOverlay = document.getElementById('loginOverlay');
+const logoutBtn = document.getElementById('logoutBtn');
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  if(sessionStorage.getItem('isAdmin') !== '1'){
+    loginOverlay.style.display = 'flex';
+  } else {
+    loginOverlay.style.display = 'none';
+    logoutBtn.classList.remove('hidden');
+    applyProfileToSidebar();
+    renderProductsList();
+    renderOrders();
+  }
+});
+
+/* ---------- Login ---------- */
+function tryLogin(){
+  const u = (document.getElementById('loginUser').value||'').trim();
+  const p = (document.getElementById('loginPwd').value||'');
+  const su = localStorage.getItem('adminUser')||'';
+  const sp = localStorage.getItem('adminPassword')||'';
+  if(u === su && p === sp){
+    sessionStorage.setItem('isAdmin','1');
+    loginOverlay.style.display = 'none';
+    document.getElementById('loginUser').value=''; document.getElementById('loginPwd').value='';
+    logoutBtn.classList.remove('hidden');
+    applyProfileToSidebar();
+    renderProductsList();
+    renderOrders();
+  } else {
+    document.getElementById('loginErr').style.display = 'block';
+    setTimeout(()=> document.getElementById('loginErr').style.display='none',2000);
+  }
+}
+function cancelLogin(){ alert('أغلق النافذة لتجربة لاحقًا'); }
+function logout(){ sessionStorage.removeItem('isAdmin'); location.reload(); }
+
+/* ---------- Sections ---------- */
+function showSection(s){
+  ['orders','products','settings'].forEach(id=> document.getElementById(id).classList.toggle('hidden', id!==s));
+}
+
+/* ---------- Products CRUD ---------- */
+let editIndex = -1;
+function getProducts(){ return JSON.parse(localStorage.getItem('products')||'[]'); }
+function saveProducts(p){ localStorage.setItem('products', JSON.stringify(p)); }
+
+function renderProductsList(){
+  const list = getProducts();
+  const container = document.getElementById('productsList'); container.innerHTML = '';
+  if(!list.length){ container.innerHTML = '<p class="small">لا توجد منتجات</p>'; return; }
+  list.forEach((p,i)=>{
+    const div = document.createElement('div'); div.className='card';
+    div.innerHTML = `
+      <div style="display:flex;gap:12px;align-items:center">
+        <div style="width:80px">${ p.img ? `<img src="${p.img}" class="product-thumb">` : `<div style="width:80px;height:60px;background:#fafafa;border-radius:6px"></div>` }</div>
+        <div style="flex:1;text-align:right">
+          <div style="font-weight:700">${p.name}</div>
+          <div class="small">${p.desc||''}</div>
+          <div class="small">السعر: ${p.price} ج</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <button onclick="editProduct(${i})">✏️</button>
+          <button onclick="removeProduct(${i})" style="background:#f44336;color:#fff">🗑</button>
+        </div>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+document.getElementById('p_img')?.addEventListener('change', function(){ /* handled when saving */ });
+
+function saveProduct(){
+  const name = (document.getElementById('p_name').value||'').trim();
+  const price = parseFloat(document.getElementById('p_price').value) || 0;
+  const desc = (document.getElementById('p_desc').value||'').trim();
+  const fileEl = document.getElementById('p_img');
+  const file = fileEl ? fileEl.files[0] : null;
+  if(!name || !price){ alert('ادخل اسم وسعر المنتج'); return; }
+  const proceed = (img)=>{
+    const list = getProducts();
+    const obj = { id: Date.now().toString(), name, price, desc, img: img||''};
+    if(editIndex >= 0){ list[editIndex] = obj; editIndex = -1; } else list.push(obj);
+    saveProducts(list);
+    resetProduct();
+    renderProductsList();
+    alert('✅ تم حفظ المنتج');
+  };
+  if(file){ const r = new FileReader(); r.onload = e => proceed(e.target.result); r.readAsDataURL(file); }
+  else proceed('');
+}
+function editProduct(i){
+  const list = getProducts(); const p = list[i];
+  document.getElementById('p_name').value = p.name; document.getElementById('p_price').value = p.price; document.getElementById('p_desc').value = p.desc;
+  editIndex = i; showSection('products'); window.scrollTo({top:0,behavior:'smooth'});
+}
+function removeProduct(i){
+  if(!confirm('حذف المنتج؟')) return;
+  const list = getProducts(); list.splice(i,1); saveProducts(list); renderProductsList();
+}
+function resetProduct(){ document.getElementById('p_name').value=''; document.getElementById('p_price').value=''; document.getElementById('p_desc').value=''; if(document.getElementById('p_img')) document.getElementById('p_img').value=''; editIndex=-1; }
+
+/* ---------- Orders management ---------- */
+function getOrders(){ return JSON.parse(localStorage.getItem('orders')||'[]'); }
+function saveOrders(a){ localStorage.setItem('orders', JSON.stringify(a)); }
+
+function expireOrdersIfNeeded(){
+  const orders = getOrders(); const now = Date.now(); let changed=false;
+  orders.forEach(o=>{
+    if(o.status === 'قيد المراجعة' && !o.screenshot && o.expiryAt && now > o.expiryAt){
+      o.status = 'ملغي'; changed = true;
+    }
+  });
+  if(changed) saveOrders(orders);
+}
+
+function renderOrders(){
+  if(sessionStorage.getItem('isAdmin') !== '1') return;
+  expireOrdersIfNeeded();
+  const orders = getOrders();
+  const box = document.getElementById('ordersList'); box.innerHTML = '';
+  if(!orders.length){ box.innerHTML = '<p class="small">لا توجد طلبات</p>'; return; }
+  orders.forEach((o,i)=>{
+    const div = document.createElement('div'); div.className='card';
+    const items = (o.items||[]).map(it=> `${it.name} × ${it.qty} — ${it.price*it.qty} ج`).join('<br>');
+    div.innerHTML = `
+      <div style="display:flex;gap:12px">
+        <div style="flex:1;text-align:right">
+          <div><strong>كود:</strong> ${o.id}</div>
+          <div><strong>العميل:</strong> ${o.name} — ${o.phone}</div>
+          <div><strong>العنوان:</strong> ${o.address}</div>
+          <div><strong>المنتجات:</strong><br>${items}</div>
+          <div><strong>الإجمالي:</strong> ${o.total} ج</div>
+          <div style="margin-top:8px">
+            <label>حالة الطلب</label>
+            <select onchange="changeOrderStatus('${o.id}', this.value)">
+              <option ${o.status==='قيد المراجعة'?'selected':''}>قيد المراجعة</option>
+              <option ${o.status==='قيد التجهيز'?'selected':''}>قيد التجهيز</option>
+              <option ${o.status==='تم الشحن'?'selected':''}>تم الشحن</option>
+              <option ${o.status==='مكتمل'?'selected':''}>مكتمل</option>
+              <option ${o.status==='ملغي'?'selected':''}>ملغي</option>
+            </select>
+          </div>
+          <div style="margin-top:6px">
+            <label>حالة الدفع</label>
+            <select onchange="changePayStatus('${o.id}', this.value)">
+              <option ${o.paymentStatus==='في انتظار الدفع'?'selected':''}>في انتظار الدفع</option>
+              <option ${o.paymentStatus==='تم الدفع'?'selected':''}>تم الدفع</option>
+              <option ${o.paymentStatus==='الدفع عند الاستلام'?'selected':''}>الدفع عند الاستلام</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="width:220px;text-align:center">
+          ${ o.screenshot ? `<img src="${o.screenshot}" style="max-width:200px;border-radius:8px"><br><a href="${o.screenshot}" download="${o.id}_proof.png">تحميل</a>` : `<div style="width:100%;height:120px;background:#fafafa;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#aaa">لا صورة</div>` }
+          <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">
+            <input type="file" id="attach_${o.id}" accept="image/*">
+            <button onclick="attachProof('${o.id}')">📎 ارفق إثبات الدفع</button>
+            <button onclick="viewOrderDetails('${o.id}')">عرض التفاصيل</button>
+            <button onclick="deleteOrder('${o.id}')" style="background:#f44336;color:#fff">حذف</button>
+          </div>
+        </div>
+      </div>
+    `;
+    box.appendChild(div);
+  });
+}
+
+/* small helpers referenced by UI */
+function changeOrderStatus(id, status){
+  const orders = getOrders();
+  const idx = orders.findIndex(o=> o.id===id);
+  if(idx===-1) return;
+  orders[idx].status = status;
+  saveOrders(orders);
+  renderOrders();
+}
+function changePayStatus(id, status){
+  const orders = getOrders();
+  const idx = orders.findIndex(o=> o.id===id);
+  if(idx===-1) return;
+  orders[idx].paymentStatus = status;
+  saveOrders(orders);
+  renderOrders();
+}
+function attachProof(id){
+  const inp = document.getElementById('attach_'+id);
+  if(!inp || !inp.files[0]) return alert('اختر صورة أولاً');
+  const r = new FileReader();
+  r.onload = e=> {
+    const orders = getOrders(); const idx = orders.findIndex(o=> o.id===id);
+    if(idx===-1) return;
+    orders[idx].screenshot = e.target.result; saveOrders(orders); renderOrders();
+  };
+  r.readAsDataURL(inp.files[0]);
+}
+function viewOrderDetails(id){
+  const orders = getOrders(); const o = orders.find(x=> x.id===id);
+  if(!o) return alert('غير موجود');
+  alert('تفاصيل الطلب:\nكود: '+o.id+'\nاسم: '+o.name+'\nحاله: '+o.status+'\nملاحظات: '+(o.notes||'-'));
+}
+function deleteOrder(id){
+  if(!confirm('حذف الطلب؟')) return;
+  const orders = getOrders(); const idx = orders.findIndex(o=> o.id===id);
+  if(idx===-1) return;
+  orders.splice(idx,1); saveOrders(orders); renderOrders();
+}
+function applyProfileToSidebar(){
+  document.getElementById('adminUser').value = localStorage.getItem('adminUser')||'admin';
+  document.getElementById('adminPassword').value = localStorage.getItem('adminPassword')||'admin1234';
+  document.getElementById('adminEmail').value = localStorage.getItem('adminEmail')||'admin@example.com';
+}
+function saveSettings(){
+  localStorage.setItem('adminUser', document.getElementById('adminUser').value||'admin');
+  localStorage.setItem('adminPassword', document.getElementById('adminPassword').value||'admin1234');
+  localStorage.setItem('adminEmail', document.getElementById('adminEmail').value||'admin@example.com');
+  alert('تم الحفظ');
+}
+</script>
+</body>
+</html>

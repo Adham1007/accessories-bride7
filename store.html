@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>Accessories Bride — المتجر</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="icon" href="favicon.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--accent:#c58b1f;--muted:#666}
+    body{font-family:Inter, "Cairo", sans-serif;background:#f8f9fa;margin:0;padding:16px;color:#222;transition:background .25s,color .25s}
+    header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    h1{margin:0;color:var(--accent)}
+    .layout{display:grid;grid-template-columns:1fr 320px;gap:16px;margin-top:16px}
+    @media(max-width:900px){ .layout{grid-template-columns:1fr} #side{order:-1} }
+    /* منتجات */
+    .products{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+    .product{background:#fff;padding:12px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,0.06);text-align:right}
+    .product img{width:100%;height:150px;object-fit:cover;border-radius:8px;margin-bottom:8px}
+    .product h3{margin:4px 0}
+    .product p{margin:6px 0;color:var(--muted);font-size:0.95rem}
+    .product .price{font-weight:700;color:#333}
+    .product button{background:var(--accent);color:#fff;border:none;padding:8px 10px;border-radius:8px;cursor:pointer;margin-top:8px}
+    /* سلة جانبية */
+    #side{background:#fff;padding:12px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,0.04);height:fit-content}
+    #cartItems{max-height:60vh;overflow:auto;padding-right:6px}
+    .cart-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px dashed #eee}
+    .cart-row .title{flex:1;text-align:right}
+    .cart-row input{width:64px;padding:6px;border-radius:6px;border:1px solid #ddd;text-align:center}
+    .muted{color:var(--muted);font-size:0.95rem}
+    .btn{display:inline-block;background:var(--accent);color:#fff;padding:8px 10px;border:none;border-radius:8px;cursor:pointer}
+    .secondary{background:#f1f1f1;color:#333}
+    /* مودال الخروج */
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:none;align-items:center;justify-content:center;z-index:9999}
+    .modal .card{background:#fff;padding:14px;border-radius:10px;width:420px;max-width:95%}
+    .modal h3{margin:0 0 8px;color:var(--accent)}
+    .modal label{display:block;text-align:right;margin-top:8px}
+    .modal input,.modal select,.modal textarea{width:100%;padding:8px;margin-top:6px;border-radius:8px;border:1px solid #ddd}
+    .pay-info{background:#fff3cd;padding:8px;border-radius:8px;margin-top:8px;display:none;color:#856404;font-size:0.95rem}
+    /* تأكيد */
+    #confirmation{display:none;background:#fff;padding:14px;border-radius:10px;margin-top:16px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,0.04)}
+    #orderCodeBox{display:inline-block;padding:8px 12px;border:1px dashed var(--accent);border-radius:8px;margin-top:12px}
+
+    /* Theme dark */
+    body.dark{background:#071427;color:#e6eef8}
+    body.dark .product, body.dark #side, body.dark .modal .card, body.dark #confirmation{background:#071a2a;box-shadow:0 6px 20px rgba(0,0,0,0.6);color:#dfefff}
+    body.dark .product p, body.dark .muted{color:#aac0d6}
+    body.dark .product .price{color:#fff}
+    body.dark .product button{background:#e6b75a;color:#111}
+    .theme-switch{position:fixed;left:12px;top:12px;padding:8px;border-radius:8px;border:none;background:#fff;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.08)}
+    body.dark .theme-switch{background:#072034;color:#fff}
+  </style>
+</head>
+<body>
+  <button class="theme-switch" id="themeBtn">تبديل الوضع</button>
+  <header>
+    <h1>💍 Accessories Bride</h1>
+    <div style="text-align:right">
+      <div class="muted">تسوقي أجمل إكسسوارات العرائس</div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <main>
+      <div id="products" class="products"></div>
+      <div id="confirmation">
+        <h3>✅ تم تأكيد طلبك</h3>
+        <p>شكرًا لك! احتفظي بكود الطلب أو خدي سكرين شوت للمتابعة.</p>
+        <div id="orderCodeBox"><strong id="orderCodeText"></strong>
+          <button onclick="copyCode()" style="margin-right:8px" class="btn secondary">نسخ</button>
+        </div>
+        <p class="muted" style="margin-top:8px">لمتابعة الطلب تفضلي بزيارة صفحة التتبع أو تواصلي معنا.</p>
+      </div>
+    </main>
+
+    <aside id="side">
+      <h3 style="margin:0 0 8px">🛒 السلة</h3>
+      <div id="cartItems"><p class="muted">السلة فارغة</p></div>
+      <div style="margin-top:8px;text-align:center">
+        <div class="muted" id="cartTotal">الإجمالي: 0 جنيه</div>
+        <button id="checkoutBtn" class="btn" style="width:100%;margin-top:8px">✅ إتمام الطلب</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- مودال الخروج -->
+  <div id="checkoutModal" class="modal">
+    <div class="card">
+      <h3>📋 بيانات العميل</h3>
+      <label>الاسم الكامل</label>
+      <input id="customerName" type="text" placeholder="الاسم" required>
+      <label>رقم الهاتف</label>
+      <input id="customerPhone" type="text" placeholder="010xxxxxxxx" required>
+      <label>هاتف بديل (اختياري)</label>
+      <input id="customerAltPhone" type="text" placeholder="هاتف بديل">
+      <label>العنوان</label>
+      <input id="customerAddress" type="text" placeholder="العنوان (شارع، مدينه)" required>
+      <label>ملاحظات للطلب (اختياري)</label>
+      <textarea id="customerNotes" rows="2" placeholder="مثلاً: استلام في الصباح"></textarea>
+
+      <label>وسيلة الدفع</label>
+      <select id="paymentMethod" onchange="showPaymentInfo()">
+        <option value="cash">الدفع عند الاستلام (مع عربون)</option>
+        <option value="vodafone">فودافون كاش</option>
+        <option value="instapay">إنستا باي</option>
+        <option value="visa">فيزا (دفع إلكتروني)</option>
+      </select>
+
+      <div id="paymentInfo" class="pay-info"></div>
+
+      <label>إرفاق إثبات الدفع (اختياري)</label>
+      <input id="proofFile" type="file" accept="image/*">
+
+      <div style="display:flex;gap:8px;margin-top:12px;justify-content:space-between">
+        <button class="btn secondary" onclick="closeCheckout()">إلغاء</button>
+        <button class="btn" onclick="confirmOrder()">🚀 تأكيد الطلب</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ===== helpers =====
+    function getProducts(){ return JSON.parse(localStorage.getItem('products')||'[]'); }
+    function saveProducts(list){ localStorage.setItem('products', JSON.stringify(list)); }
+    function getOrders(){ return JSON.parse(localStorage.getItem('orders')||'[]'); }
+    function saveOrders(list){ localStorage.setItem('orders', JSON.stringify(list)); }
+
+    // ===== cart state =====
+    let cart = [];
+
+    function renderProducts(){
+      const box = document.getElementById('products');
+      box.innerHTML = '';
+      const products = getProducts();
+      if(!products.length){ box.innerHTML = '<p style="grid-column:1/-1;text-align:center">🚨 لا توجد منتجات حاليا</p>'; return; }
+      products.forEach(p=>{
+        box.innerHTML += `
+          <div class="product">
+            ${p.img? `<img src="${p.img}" alt="${p.name}">` : ''}
+            <h3>${p.name}</h3>
+            <p class="muted">${p.desc||''}</p>
+            <div class="price">${p.price} جنيه</div>
+            <button onclick="addToCart('${p.id}')">➕ أضف للسلة</button>
+          </div>
+        `;
+      });
+    }
+
+    function addToCart(productId){
+      const products = getProducts();
+      const prod = products.find(x=> x.id===productId);
+      if(!prod) return alert('المنتج غير موجود');
+      const found = cart.find(c=> c.id===productId);
+      if(found) found.qty++;
+      else cart.push({...prod, qty:1});
+      renderCart();
+    }
+
+    function renderCart(){
+      const box = document.getElementById('cartItems');
+      box.innerHTML = '';
+      if(!cart.length){ box.innerHTML = '<p class="muted">السلة فارغة</p>'; document.getElementById('cartTotal').textContent = 'الإجمالي: 0 جنيه'; return; }
+      cart.forEach((c, i)=>{
+        box.innerHTML += `
+          <div class="cart-row">
+            <div class="title">
+              <div style="font-weight:700">${c.name}</div>
+              <div class="muted">${c.price} × ${c.qty} = ${c.price*c.qty} ج</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+              <input type="number" min="1" value="${c.qty}" onchange="updateQty(${i}, this.value)">
+              <button onclick="removeFromCart(${i})" style="background:#f44336;color:#fff;border:none;border-radius:6px;padding:6px 8px;cursor:pointer">حذف</button>
+            </div>
+          </div>
+        `;
+      });
+      const total = cart.reduce((s,i)=> s + i.price * i.qty, 0);
+      document.getElementById('cartTotal').textContent = 'الإجمالي: ' + total + ' جنيه';
+    }
+
+    function updateQty(i, val){ cart[i].qty = Math.max(1, parseInt(val)||1); renderCart(); }
+    function removeFromCart(i){ cart.splice(i,1); renderCart(); }
+
+    // ===== checkout modal =====
+    const checkoutModal = document.getElementById('checkoutModal');
+    document.getElementById('checkoutBtn').addEventListener('click', openCheckout);
+    function openCheckout(){
+      if(!cart.length) return alert('السلة فارغة');
+      document.getElementById('paymentInfo').style.display = 'none';
+      document.getElementById('proofFile').value = '';
+      checkoutModal.style.display = 'flex';
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+    function closeCheckout(){ checkoutModal.style.display = 'none'; }
+
+    function showPaymentInfo(){
+      const method = document.getElementById('paymentMethod').value;
+      const infoEl = document.getElementById('paymentInfo');
+      const total = cart.reduce((s,i)=> s + i.price*i.qty, 0);
+      const half = Math.ceil(total/2);
+      if(method === 'vodafone'){
+        infoEl.style.display = 'block';
+        infoEl.textContent = `💳 برجاء تحويل كامل المبلغ أو المبلغ المتفق عليه على فودافون كاش: 01022386402 ثم ارفعي صورة الإيصال.`;
+      } else if(method === 'instapay'){
+        infoEl.style.display = 'block';
+        infoEl.textContent = `💳 إنستا باي: bride@bank.com — ارفعي صورة الإيصال لتسريع المراجعة.`;
+      } else if(method === 'cash'){
+        infoEl.style.display = 'block';
+        infoEl.textContent = `💳 عربون ${half} ج (نصف قيمة الطلب تقريبًا) عبر فودافون كاش: 01022386402 — والباقي عند الاستلام. ارفعي صورة الدفع إن وجدت.`;
+      } else if(method === 'visa'){
+        infoEl.style.display = 'block';
+        infoEl.textContent = `💳 سيتم توجيهك للدفع الإلكتروني (محاكاة). اختاري الدفع الآن أو اختاري طرق أخرى.`;
+      } else { infoEl.style.display = 'none'; }
+    }
+
+    // ===== confirm order =====
+    function confirmOrder(){
+      const name = document.getElementById('customerName').value.trim();
+      const phone = document.getElementById('customerPhone').value.trim();
+      const alt = document.getElementById('customerAltPhone').value.trim();
+      const addr = document.getElementById('customerAddress').value.trim();
+      const notes = document.getElementById('customerNotes').value.trim();
+      const payment = document.getElementById('paymentMethod').value;
+
+      if(!name || !phone || !addr){ alert('يرجى إدخال الاسم، رقم الهاتف، والعنوان'); return; }
+
+      const total = cart.reduce((s,i)=> s + i.price*i.qty, 0);
+      const orderId = 'ORD' + Math.floor(100000 + Math.random()*900000);
+
+      const fileInput = document.getElementById('proofFile');
+      if(fileInput.files && fileInput.files[0]){
+        // اقرأ الصورة ثم احفظ الطلب بعد القراءة
+        const r = new FileReader();
+        r.onload = e => {
+          const proofData = e.target.result;
+          saveOrderObject(orderId, proofData);
+        };
+        r.readAsDataURL(fileInput.files[0]);
+      } else {
+        saveOrderObject(orderId, null);
+      }
+
+      function saveOrderObject(id, proofData){
+        const paymentStatus = (payment === 'visa') ? 'تم الدفع' : (proofData ? 'تم الدفع' : 'في انتظار الدفع');
+        const expiryAt = (payment === 'visa') ? null : (Date.now() + 6*60*60*1000); // 6 ساعات للتحويل/ارفاق اثبات
+        const order = {
+          id,
+          items: cart,
+          total,
+          name, phone, altPhone: alt, address: addr, notes,
+          paymentMethod: payment,
+          paymentStatus,
+          status: 'قيد المراجعة',
+          screenshot: proofData || null,
+          date: new Date().toISOString(),
+          expiryAt
+        };
+        const orders = getOrders();
+        orders.push(order);
+        saveOrders(orders);
+
+        // واجهة التأكيد
+        document.getElementById('orderCodeText').textContent = id;
+        document.getElementById('confirmation').style.display = 'block';
+
+        // إفراغ السلة واغلاق المودال
+        cart = [];
+        renderCart();
+        checkoutModal.style.display = 'none';
+      }
+    }
+
+    function copyCode(){
+      const code = document.getElementById('orderCodeText').textContent;
+      if(!code) return;
+      navigator.clipboard.writeText(code).then(()=> alert('✅ تم نسخ كود الطلب: ' + code));
+    }
+
+    // init
+    renderProducts();
+    renderCart();
+
+    // عندما يعود المستخدم للنافذة، أعد تحديث المنتجات (لو الأدمن أضاف منتجات للتو)
+    window.addEventListener('focus', ()=> { renderProducts(); });
+
+    // theme toggle (shared)
+    const themeBtn = document.getElementById('themeBtn');
+    function applyTheme(t){ if(t==='dark') document.body.classList.add('dark'); else document.body.classList.remove('dark'); localStorage.setItem('siteTheme', t); }
+    applyTheme(localStorage.getItem('siteTheme') || 'light');
+    themeBtn.addEventListener('click', ()=> applyTheme(document.body.classList.contains('dark') ? 'light' : 'dark'));
+  </script>
+</body>
+</html>

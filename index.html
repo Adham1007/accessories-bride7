@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <title>Accessories Bride — الصفحة الرئيسية</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="icon" href="favicon.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--accent:#c58b1f;--accent-2:#e6b75a;--muted:#666}
+    body{font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;background:linear-gradient(180deg,#fff,#f8f9fa);margin:0;padding:24px;color:#222;direction:rtl}
+    .center{max-width:480px;margin:5vh auto;text-align:center}
+    .card{background:#fff;padding:28px;border-radius:12px;box-shadow:0 8px 30px rgba(15,15,15,0.06)}
+    h1{margin:0 0 12px;color:var(--accent);font-weight:700}
+    p.muted{color:var(--muted);margin:0 0 18px}
+    .btn{display:block;padding:12px;border-radius:10px;border:none;margin:10px 0;font-size:16px;cursor:pointer}
+    .btn-store{background:var(--accent);color:#fff}
+    .btn-track{background:#4caf50;color:#fff}
+    .theme-toggle{position:absolute;left:18px;top:18px;padding:8px;border-radius:8px;border:none;cursor:pointer;background:#f1f1f1}
+    .small{font-size:0.9rem;color:#555;margin-top:8px}
+    /* dark */
+    body.dark{background:linear-gradient(180deg,#0f1720,#071027);color:#eee}
+    body.dark .card{background:#071427;box-shadow:0 8px 30px rgba(0,0,0,0.6)}
+    body.dark .btn-store{background:#e6b75a;color:#111}
+    body.dark .btn-track{background:#4caf50}
+    body.dark .theme-toggle{background:#0b1220;color:#fff}
+  </style>
+</head>
+<body>
+  <button class="theme-toggle" id="themeBtn">تغيير الوضع</button>
+  <div class="center">
+    <div class="card">
+      <h1>💍 Accessories Bride</h1>
+      <p class="muted">تسوقي أجمل إكسسوارات العرائس — متجر بسيط وسهل الاستخدام</p>
+      <button class="btn btn-store" onclick="location.href='store.html'">🛍️ دخول المتجر</button>
+      <button class="btn btn-track" onclick="location.href='track.html'">📦 تتبع الطلب</button>
+      <p class="small">ملاحظة: صفحة الأدمن منفصلة ولا تظهر هنا — الدخول لها يدوياً فقط.</p>
+    </div>
+  </div>
+
+<script>
+  // Theme toggle stored in localStorage
+  const body = document.body;
+  const btn = document.getElementById('themeBtn');
+  function applyTheme(t){
+    if(t === 'dark') body.classList.add('dark');
+    else body.classList.remove('dark');
+    localStorage.setItem('siteTheme', t);
+  }
+  const saved = localStorage.getItem('siteTheme') || 'light';
+  applyTheme(saved);
+  btn.addEventListener('click', ()=>{
+    const cur = body.classList.contains('dark') ? 'dark' : 'light';
+    applyTheme(cur === 'dark' ? 'light' : 'dark');
+  });
+</script>
+</body>
+</html>
